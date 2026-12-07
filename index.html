@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>CSK Cricket Analytics | Project Demonstration</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0b111b;
+      --panel: #121c2a;
+      --panel-soft: #172334;
+      --line: #253347;
+      --text: #f3f6fb;
+      --muted: #91a0b5;
+      --yellow: #f4c542;
+      --yellow-soft: #302a18;
+      --teal: #54d6be;
+      --blue: #83b6ff;
+      --red: #ff7e83;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--page); color: var(--text); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: 25px 17px; background: #0e1723; border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 28px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px;
+      background: var(--yellow); color: #17191c; font-size: 19px; font-weight: 900;
+      box-shadow: 0 7px 24px #f4c54233;
+    }
+    .brand strong { display: block; font-size: 13px; letter-spacing: .06em; }
+    .brand span { color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 10px 10px 8px; color: #718198; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .nav { display: grid; gap: 6px; }
+    .nav button {
+      display: flex; gap: 12px; align-items: center; width: 100%; padding: 11px 12px;
+      text-align: left; color: #aab6c7; background: transparent; border: 1px solid transparent; border-radius: 11px;
+    }
+    .nav button:hover { color: var(--text); background: #172334; }
+    .nav button.active { color: var(--yellow); background: var(--yellow-soft); border-color: #604f22; }
+    .nav-icon { width: 21px; text-align: center; font-size: 15px; }
+    .sidebar-note { margin-top: auto; padding: 14px; border: 1px solid var(--line); background: #121c2a; border-radius: 14px; }
+    .sidebar-note strong { display: block; margin-bottom: 5px; font-size: 12px; }
+    .sidebar-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    main { min-width: 0; padding: 30px clamp(18px, 4vw, 56px) 60px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .eyebrow { color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .topbar h1 { margin: 5px 0 0; font-size: clamp(23px, 3vw, 31px); letter-spacing: -.04em; }
+    .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #2e594f; border-radius: 99px; color: #a0ebd8; background: #142824; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .live-pill i { width: 7px; height: 7px; background: var(--teal); border-radius: 50%; box-shadow: 0 0 10px var(--teal); }
+    .view { display: none; animation: appear .22s ease-out; }
+    .view.active { display: block; }
+    @keyframes appear { from { opacity: .3; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .hero {
+      position: relative; overflow: hidden; padding: clamp(25px, 5vw, 48px); border: 1px solid #343a36;
+      border-radius: 24px; background: radial-gradient(ellipse at 85% 18%, #55431c77, transparent 35%), linear-gradient(120deg, #192333, #111b28 70%);
+    }
+    .hero:after { content: "🏏"; position: absolute; right: 5%; bottom: -48px; opacity: .11; font-size: clamp(120px, 20vw, 230px); transform: rotate(-18deg); pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; max-width: 670px; }
+    .hero h2 { margin: 13px 0 12px; font-size: clamp(30px, 5vw, 50px); line-height: 1.08; letter-spacing: -.05em; }
+    .hero p { max-width: 590px; color: #a9b6c8; line-height: 1.7; font-size: 14px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
+    .button { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: #1a2737; font-weight: 700; font-size: 12px; }
+    .button:hover { border-color: #60738a; filter: brightness(1.12); }
+    .button.primary { color: #191810; border-color: var(--yellow); background: var(--yellow); }
+    .button.danger { color: #ffb5b8; border-color: #6f3437; background: #321d23; }
+    .button.small { padding: 7px 10px; font-size: 11px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 18px 0 27px; }
+    .metric, .card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .metric { padding: 17px; }
+    .metric-label { color: var(--muted); font-size: 11px; }
+    .metric strong { display: block; margin: 8px 0 3px; font-size: 25px; letter-spacing: -.04em; }
+    .metric small { color: #76879d; font-size: 10px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 26px 0 13px; }
+    .section-heading h2 { margin: 0; font-size: 19px; letter-spacing: -.03em; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .phase-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .phase-card { padding: 19px; position: relative; overflow: hidden; }
+    .phase-card:before { content: ""; position: absolute; width: 100px; height: 100px; right: -34px; top: -42px; border-radius: 50%; background: #f4c5420c; }
+    .phase-card .phase-number { color: var(--yellow); font-weight: 800; font-size: 11px; letter-spacing: .1em; }
+    .phase-card h3 { margin: 11px 0 7px; font-size: 17px; }
+    .phase-card p { min-height: 52px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+    .tag { padding: 5px 8px; border: 1px solid #2d3b4e; border-radius: 99px; color: #b8c5d6; background: #172334; font-size: 10px; }
+    .phase-card .button { margin-top: 17px; }
+    .view-title { margin: 0 0 7px; font-size: 26px; letter-spacing: -.04em; }
+    .view-description { margin: 0 0 23px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .card { padding: 20px; min-width: 0; }
+    .card h3 { margin: 0; font-size: 15px; }
+    .card-subtitle { margin: 5px 0 15px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .card.span-2 { grid-column: 1 / -1; }
+    .form-row { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; }
+    .field { flex: 1 1 120px; min-width: 0; }
+    .field label { display: block; margin: 0 0 6px; color: #9eacc0; font-size: 10px; font-weight: 700; }
+    input, select { width: 100%; min-height: 38px; padding: 9px 10px; outline: none; color: var(--text); border: 1px solid #2b3a4e; border-radius: 9px; background: #0f1824; font-size: 12px; }
+    input:focus, select:focus { border-color: var(--yellow); box-shadow: 0 0 0 3px #f4c5421c; }
+    .form-row .button { min-height: 38px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 530px; text-align: left; font-size: 11px; }
+    th { padding: 10px 12px; color: #8fa0b6; background: #172334; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+    td { padding: 11px 12px; border-top: 1px solid #202d3d; color: #d5deea; }
+    tbody tr:hover { background: #ffffff06; }
+    .player-cell { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+    .avatar { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 9px; color: var(--yellow); background: #403719; font-size: 9px; font-weight: 800; }
+    .role-badge { display: inline-block; padding: 4px 7px; border-radius: 99px; color: #aec3df; background: #1b2a3b; font-size: 9px; }
+    .result-box { min-height: 49px; margin-top: 13px; padding: 12px; border: 1px dashed #35465c; border-radius: 11px; color: #bac7d8; background: #0f1824; font-size: 12px; line-height: 1.6; }
+    .result-box strong { color: var(--yellow); }
+    .result-box .success { color: var(--teal); }
+    .result-box .error { color: var(--red); }
+    .structure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 11px; overflow-x: auto; border: 1px solid #243449; border-radius: 12px; background: #0d1621; }
+    .node { flex: 0 0 auto; display: grid; place-items: center; min-width: 42px; padding: 9px 10px; border: 1px solid #665523; border-radius: 10px; color: var(--yellow); background: #2a2519; font-size: 11px; font-weight: 800; }
+    .arrow { color: #60758e; font-size: 17px; }
+    .empty { width: 100%; color: #74849a; font-size: 11px; text-align: center; }
+    .mini-label { display: flex; justify-content: space-between; gap: 10px; margin: 15px 0 7px; color: #92a1b6; font-size: 10px; }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+    .step { padding: 10px; border: 1px solid #26364a; border-radius: 10px; background: #101a27; }
+    .step b { display: block; color: var(--yellow); font-size: 10px; }
+    .step span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .stack-indicator { display: flex; gap: 6px; align-items: end; min-height: 40px; }
+    .stack-indicator span { width: 30px; height: 25px; display: grid; place-items: center; border-radius: 6px 6px 3px 3px; color: #15181b; background: var(--yellow); font-size: 9px; font-weight: 900; }
+    .graph-box { position: relative; height: 320px; overflow: hidden; border: 1px solid #26364a; border-radius: 14px; background: radial-gradient(ellipse at center, #152337, #0e1723); }
+    .graph-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .graph-edge { stroke: #43566e; stroke-width: 2; }
+    .graph-edge.visited { stroke: var(--yellow); stroke-width: 3; }
+    .graph-node { position: absolute; transform: translate(-50%, -50%); min-width: 96px; padding: 12px 10px; text-align: center; border: 1px solid #40536c; border-radius: 12px; color: #dce6f3; background: #1b2a3d; font-size: 11px; font-weight: 700; box-shadow: 0 6px 18px #0004; }
+    .graph-node.visited { color: #fff0b0; border-color: var(--yellow); background: #302a19; }
+    .graph-node small { display: block; margin-top: 4px; color: #94a4ba; font-size: 9px; font-weight: 500; }
+    .bar-list { display: grid; gap: 9px; }
+    .bar-row { display: grid; grid-template-columns: minmax(95px, 1fr) 3fr 35px; gap: 10px; align-items: center; font-size: 10px; }
+    .activity-row { grid-template-columns: minmax(180px, 1fr) auto; gap: 12px; padding: 8px 10px; border-radius: 9px; }
+    .activity-row.selected { color: #a0ebd8; background: #142824; }
+    .activity-row.skipped { color: #ffb5b8; background: #321d23; }
+    .activity-period { padding: 4px 8px; border: 1px solid currentColor; border-radius: 7px; font-weight: 800; white-space: nowrap; }
+    .bar-name { overflow: hidden; color: #bcc9da; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 8px; overflow: hidden; border-radius: 99px; background: #263448; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d5a829, #f7d86e); }
+    .bar-value { color: var(--yellow); text-align: right; font-weight: 800; }
+    .bst-scroll { width: 100%; overflow-x: auto; border: 1px solid #26364a; border-radius: 12px; background: radial-gradient(ellipse at top, #17263a, #0e1723 76%); }
+    .bst-svg { display: block; width: 100%; min-width: 780px; height: auto; }
+    .bst-edge { stroke: #60758e; stroke-width: 2; }
+    .bst-node { fill: #1b2a3d; stroke: #536982; stroke-width: 1.5; }
+    .bst-node.root { fill: #302a19; stroke: var(--yellow); stroke-width: 2; }
+    .bst-name { fill: #e5edf7; font-size: 10px; font-weight: 700; text-anchor: middle; }
+    .bst-runs { fill: var(--yellow); font-size: 9px; font-weight: 800; text-anchor: middle; }
+    .tree-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; color: #91a0b5; font-size: 10px; }
+    .tree-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .tree-legend i { width: 8px; height: 8px; border-radius: 50%; background: #536982; }
+    .tree-legend i.root-key { background: var(--yellow); }
+    .output-line { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 13px; }
+    .output-chip { padding: 6px 9px; border: 1px solid #314057; border-radius: 8px; color: #dce6f3; background: #172334; font-size: 10px; }
+    .output-chip.highlight { color: var(--yellow); border-color: #604f22; }
+    .notice { margin-top: 16px; padding: 11px 13px; border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; color: #a9bad0; background: #152235; font-size: 11px; line-height: 1.55; }
+    .toast { position: fixed; z-index: 10; right: 20px; bottom: 20px; max-width: min(360px, calc(100vw - 40px)); padding: 12px 15px; opacity: 0; transform: translateY(10px); border: 1px solid #43546a; border-radius: 12px; color: var(--text); background: #1a2737; box-shadow: 0 12px 35px #0008; font-size: 12px; pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: none; }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 205px minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .phase-grid { grid-template-columns: 1fr; }
+      .phase-card p { min-height: auto; }
+    }
+    @media (max-width: 700px) {
+      .app { display: block; }
+      .sidebar { position: sticky; z-index: 5; top: 0; width: 100%; height: auto; padding: 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 3px 9px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .nav-label, .sidebar-note { display: none; }
+      .nav { display: flex; overflow-x: auto; gap: 5px; }
+      .nav button { width: auto; flex: 0 0 auto; padding: 8px 10px; font-size: 11px; }
+      .nav-icon { display: none; }
+      main { padding: 21px 15px 40px; }
+      .topbar { margin-bottom: 19px; }
+      .cards-2 { grid-template-columns: 1fr; }
+      .card.span-2 { grid-column: auto; }
+      .graph-box { height: 275px; }
+      .graph-node { min-width: 78px; padding: 10px 7px; font-size: 10px; }
+    }
+    @media (max-width: 420px) {
+      .metrics { gap: 8px; }
+      .metric { padding: 13px; }
+      .metric strong { font-size: 21px; }
+      .live-pill { font-size: 0; padding: 9px; }
+      .live-pill i { width: 8px; height: 8px; }
+      .steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">CSK</div>
+        <div><strong>CRICKET ANALYTICS</strong><span>Data Structures Project</span></div>
+      </div>
+      <div class="nav-label">Project workspace</div>
+      <nav class="nav" aria-label="Project sections">
+        <button class="active" data-view="overview"><span class="nav-icon">◈</span>Overview</button>
+        <button data-view="phase1"><span class="nav-icon">▤</span>Squad & Matchday</button>
+        <button data-view="phase2"><span class="nav-icon">⌘</span>Performance & Routes</button>
+        <button data-view="phase3"><span class="nav-icon">⚡</span>Scouting & Insights</button>
+        <button data-view="phase4"><span class="nav-icon">🏏</span>Practice Scheduler</button>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Faculty presentation mode</strong>
+        <p>Use each section to explain the data structure, run a live example and show its output.</p>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow">Chennai Super Kings · Project showcase</div><h1 id="page-title">Project overview</h1></div>
+        <div class="live-pill"><i></i> INTERACTIVE DEMO</div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="hero">
+          <div class="hero-content">
+            <div class="eyebrow">Data structures in action</div>
+            <h2>From player records<br>to match-day insights.</h2>
+            <p>A visual, interactive walkthrough of the Cricket Analytics and Management System. Explore the completed project areas and run the core operations live.</p>
+            <div class="hero-actions">
+              <button class="button primary" data-go="phase1">Start the walkthrough →</button>
+              <button class="button" data-go="phase3">Jump to Scouting & Insights</button>
+            </div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span class="metric-label">Squad records</span><strong>08</strong><small>sample roster loaded</small></div>
+          <div class="metric"><span class="metric-label">Project areas</span><strong>04</strong><small>implemented in Python</small></div>
+          <div class="metric"><span class="metric-label">Structures shown</span><strong>09+</strong><small>linear and non-linear</small></div>
+          <div class="metric"><span class="metric-label">Demo state</span><strong style="color:var(--teal)">Live</strong><small>try actions on each page</small></div>
+        </div>
+        <div class="section-heading"><div><h2>Explore the system</h2><p>Explore the datasets, structures and algorithms used in each area.</p></div></div>
+        <div class="phase-grid">
+          <article class="card phase-card">
+            <div class="phase-number">SQUAD & MATCHDAY</div><h3>Organise the live match data</h3>
+            <p>Roster records, player form, match events and batting calculations using foundational structures.</p>
+            <div class="tag-row"><span class="tag">Dataset</span><span class="tag">Linked list</span><span class="tag">Stack & queue</span><span class="tag">Expression stack</span></div>
+            <button class="button small" data-go="phase1">Explore Squad & Matchday →</button>
+          </article>
+          <article class="card phase-card">
+            <div class="phase-number">PERFORMANCE & ROUTES</div><h3>Build indexes and routes</h3>
+            <p>Organise performance in a Binary Search Tree and map the tournament with graph traversal.</p>
+            <div class="tag-row"><span class="tag">Binary tree</span><span class="tag">BST traversal</span><span class="tag">Adjacency list</span><span class="tag">BFS</span></div>
+            <button class="button small" data-go="phase2">Explore Performance & Routes →</button>
+          </article>
+          <article class="card phase-card">
+            <div class="phase-number">SCOUTING & INSIGHTS</div><h3>Find and rank the performers</h3>
+            <p>Compare search strategies, create a wicket leaderboard and run the combined sort-and-filter pipeline.</p>
+            <div class="tag-row"><span class="tag">Linear search</span><span class="tag">Binary search</span><span class="tag">Quick sort</span><span class="tag">Priority clinic</span></div>
+            <button class="button small" data-go="phase3">Explore Scouting & Insights →</button>
+          </article>
+          <article class="card phase-card">
+            <div class="phase-number">PHASE 4 · GREEDY OPTIMIZATION</div><h3>Prioritize cricket drills</h3>
+            <p>Enter drill priorities, then greedily consider high-priority drills first while avoiding schedule conflicts.</p>
+            <div class="tag-row"><span class="tag">User priorities</span><span class="tag">Greedy heuristic</span><span class="tag">Conflict checks</span></div>
+            <button class="button small" data-go="phase4">Run Priority Scheduler →</button>
+          </article>
+        </div>
+        <div class="notice">This website is a visual companion for presenting the completed Python project. Interactive examples run in the browser using the project's sample datasets and algorithm behavior.</div>
+      </section>
+
+      <section class="view" id="view-phase1">
+        <h2 class="view-title">Squad & Matchday</h2>
+        <p class="view-description">Start with the squad registry, then demonstrate sequential history, last-in-first-out match events, first-in-first-out batting order and stack-based formula evaluation.</p>
+        <div class="cards-2">
+          <article class="card span-2">
+            <h3>1. Squad dataset registry</h3><p class="card-subtitle">The shared source table: player ID, name, role, season runs and wickets.</p>
+            <div class="form-row" style="margin-bottom:13px">
+              <div class="field"><label for="roster-search">Find a player</label><input id="roster-search" placeholder="Search name or player ID"></div>
+              <div class="field" style="max-width:210px"><label for="role-filter">Filter by role</label><select id="role-filter"><option value="">All roles</option><option>Batsman</option><option>Bowler</option><option>All-Rounder</option><option>Wicketkeeper</option></select></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Player</th><th>Role</th><th>Season runs</th><th>Wickets</th></tr></thead><tbody id="roster-body"></tbody></table></div>
+          </article>
+          <article class="card">
+            <h3>2. Player form · linked list</h3><p class="card-subtitle">Append match scores to the tail; traverse the chain to show recent form and the most frequent score.</p>
+            <div class="form-row">
+              <div class="field"><label for="form-player">Player</label><select id="form-player"></select></div>
+              <div class="field" style="max-width:100px"><label for="form-score">Runs</label><input id="form-score" type="number" min="0" value="42"></div>
+              <button class="button primary" id="add-score">Append score</button>
+            </div>
+            <div class="mini-label"><span>Linked nodes · head → tail</span><span id="form-count">0 scores</span></div>
+            <div class="structure" id="form-chain"><span class="empty">No scores yet — append a score to start.</span></div>
+            <div class="result-box" id="form-result">Recent form and recursive frequency analysis will appear here.</div>
+          </article>
+          <article class="card">
+            <h3>3. Live over · stack (LIFO)</h3><p class="card-subtitle">Push each delivery. Undo pops the most recent delivery; wides and no-balls do not count as legal balls.</p>
+            <div class="mini-label"><span>Bowler · Matheesha Pathirana</span><span id="over-count">0 / 6 legal balls</span></div>
+            <div class="structure" id="over-stack"><span class="empty">The over is empty.</span></div>
+            <div class="form-row" style="margin-top:12px">
+              <div class="field"><label for="delivery-outcome">Delivery outcome</label><select id="delivery-outcome"><option value="0">0 runs</option><option value="1">1 run</option><option value="2">2 runs</option><option value="4">4 runs</option><option value="6">6 runs</option><option value="W">Wicket</option><option value="WD">Wide</option><option value="NB">No-ball</option></select></div>
+              <button class="button primary" id="push-delivery">Add ball</button><button class="button" id="undo-delivery">Undo</button>
+            </div>
+            <div class="result-box" id="over-result">The latest event and current over state will appear here.</div>
+          </article>
+          <article class="card">
+            <h3>4. Batting dugout · queue (FIFO)</h3><p class="card-subtitle">Next batter goes to the back of the queue; a wicket calls up the player at the front.</p>
+            <div class="structure" id="batting-queue"></div>
+            <div class="form-row" style="margin-top:12px">
+              <div class="field"><label for="queue-player">Add batter</label><select id="queue-player"></select></div>
+              <button class="button" id="enqueue-player">Enqueue</button><button class="button primary" id="dequeue-player">Wicket · call next</button>
+            </div>
+            <div class="result-box" id="queue-result">Queue ready. Add a batter or trigger a wicket event.</div>
+          </article>
+          <article class="card">
+            <h3>5. Formula parser · expression stack</h3><p class="card-subtitle">Convert infix to postfix, then evaluate the postfix tokens using an operand stack.</p>
+            <div class="field" style="margin-bottom:10px"><label for="formula-kind">Choose a calculation</label><select id="formula-kind"><option value="average">Batting average · runs / matches</option><option value="strike">Strike rate · runs / balls × 100</option></select></div>
+            <div class="form-row">
+              <div class="field"><label for="formula-runs">Runs</label><input id="formula-runs" type="number" min="0" value="485"></div>
+              <div class="field"><label for="formula-denominator" id="denom-label">Matches</label><input id="formula-denominator" type="number" min="0" value="12"></div>
+              <button class="button primary" id="calculate-formula">Evaluate</button>
+            </div>
+            <div class="steps" id="formula-steps"><div class="step"><b>INFIX</b><span>runs / matches</span></div><div class="step"><b>POSTFIX</b><span>runs matches /</span></div><div class="step"><b>RESULT</b><span>Enter values and evaluate</span></div></div>
+            <div class="result-box" id="formula-result">Calculations use the project formulas and handle division by zero safely.</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-phase2">
+        <h2 class="view-title">Performance & Routes</h2>
+        <p class="view-description">Show how a Binary Search Tree organises player performance and check direct or connecting routes between tournament cities.</p>
+        <div class="cards-2">
+          <article class="card span-2">
+            <h3>1. Performance BST</h3><p class="card-subtitle">Insert each player by runs: smaller values branch left; equal or greater values branch right. In-order traversal reads left → root → right.</p>
+            <div class="mini-label"><span>BST insertion order · Shivam Dube inserted first</span><span>Runs</span></div>
+            <div class="bst-scroll" id="bst-tree"></div>
+            <div class="tree-legend"><span><i class="root-key"></i>Root node</span><span><i></i>Player node · runs are the BST key</span><span>Left branch: fewer runs · right branch: equal or more</span></div>
+            <div class="mini-label"><span>In-order traversal · ascending</span><span>Lowest → highest</span></div>
+            <div class="bar-list" id="runs-bars"></div>
+            <div class="output-line" id="bst-traversal"></div>
+          </article>
+          <article class="card span-2">
+            <h3>2. Tour graph · direct check + BFS</h3><p class="card-subtitle">Check whether a direct connection exists. If it does not, BFS finds a route using the fewest connections in this sample network.</p>
+            <div class="form-row" style="margin-bottom:12px">
+              <div class="field"><label for="bfs-origin">Current city</label><select id="bfs-origin"><option>Chennai</option><option>Mumbai</option><option>Bengaluru</option><option>Delhi</option><option>Hyderabad</option></select></div>
+              <div class="field"><label for="bfs-destination">Next match city</label><select id="bfs-destination"><option>Chennai</option><option>Mumbai</option><option>Bengaluru</option><option>Delhi</option><option selected>Hyderabad</option></select></div>
+              <button class="button primary" id="run-bfs">Check route</button>
+            </div>
+            <div class="graph-box" id="tour-graph">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+              </svg>
+              <div class="graph-node" data-city="Chennai" style="left:26%;top:18%">Chennai<small>Venue</small></div>
+              <div class="graph-node" data-city="Mumbai" style="left:75%;top:18%">Mumbai<small>Venue</small></div>
+              <div class="graph-node" data-city="Bengaluru" style="left:20%;top:58%">Bengaluru<small>Venue</small></div>
+              <div class="graph-node" data-city="Delhi" style="left:80%;top:58%">Delhi<small>Venue</small></div>
+              <div class="graph-node" data-city="Hyderabad" style="left:50%;top:88%">Hyderabad<small>Venue</small></div>
+            </div>
+            <div class="mini-label"><span>Route result</span><span>Direct connection or fewest stops</span></div>
+            <div class="result-box" id="bfs-result" aria-live="polite">Choose the current city and next match city, then check the route.</div>
+          </article>
+        </div>
+        <div class="notice">BST reading tip: Shivam Dube is the root. Ruturaj Gaikwad and Sanju Samson are both in the root's right subtree because their run totals are higher than 325; Sanju (380) appears to the left of Ruturaj (485), following the BST comparison rule.</div>
+      </section>
+
+      <section class="view" id="view-phase3">
+        <h2 class="view-title">Scouting & Insights</h2>
+        <p class="view-description">Compare lookup approaches, rank bowlers with the project’s descending Quick Sort and combine sorting with a binary-search threshold boundary.</p>
+        <div class="cards-2">
+          <article class="card">
+            <h3>1. Search engine comparison</h3><p class="card-subtitle">Linear name scan checks records one by one. Binary search sorts IDs first and repeatedly halves its search range.</p>
+            <div class="form-row">
+              <div class="field"><label for="search-mode">Search method</label><select id="search-mode"><option value="linear">Linear search · player name</option><option value="binary">Binary search · player ID</option></select></div>
+              <div class="field"><label for="search-query" id="search-label">Player name</label><input id="search-query" value="Ravindra Jadeja" placeholder="Enter a name"></div>
+              <button class="button primary" id="run-search">Search</button>
+            </div>
+            <div class="steps" id="search-steps"><div class="step"><b>METHOD</b><span>Linear scan · O(N)</span></div><div class="step"><b>CHECKS</b><span>Waiting for query</span></div><div class="step"><b>RESULT</b><span>Run a search</span></div></div>
+            <div class="result-box" id="search-result">Try the pre-filled player name, or switch to binary search and enter player ID 8.</div>
+          </article>
+          <article class="card">
+            <h3>2. Bowling leaderboard · Quick Sort</h3><p class="card-subtitle">Partition the squad by wickets in descending order to display the top wicket-takers first.</p>
+            <div class="bar-list" id="wicket-bars"></div>
+            <div class="result-box" id="sort-result">Sorted with descending partition logic · average O(N log N).</div>
+          </article>
+          <article class="card">
+            <h3>3. Integrated workflow · sort + binary search</h3><p class="card-subtitle">First sort wickets descending; then find the last qualifying boundary. Results contain players at or above the threshold.</p>
+            <div class="form-row">
+              <div class="field"><label for="wicket-threshold">Minimum wickets</label><input id="wicket-threshold" type="number" min="0" value="4"></div>
+              <button class="button primary" id="run-workflow">Run pipeline</button>
+            </div>
+            <div class="steps" id="workflow-steps"><div class="step"><b>01 · SORT</b><span>Quick Sort · wickets ↓</span></div><div class="step"><b>02 · SEARCH</b><span>Binary boundary lookup</span></div><div class="step"><b>03 · FILTER</b><span>Awaiting threshold</span></div></div>
+            <div class="bar-list" id="workflow-bars" style="margin-top:12px"></div>
+            <div class="result-box" id="workflow-result">Run the pipeline to display the qualifying players.</div>
+          </article>
+          <article class="card">
+            <h3>4. Fitness clinic · priority queue</h3><p class="card-subtitle">Log injury cases with urgency from 1–10. Highest urgency is processed first, matching the project’s sorted priority-queue simulation.</p>
+            <div class="form-row">
+              <div class="field"><label for="injury-player">Player name</label><input id="injury-player" value="Ruturaj Gaikwad" list="squad-options"></div>
+              <div class="field"><label for="injury-type">Injury</label><input id="injury-type" value="Hamstring strain"></div>
+              <div class="field" style="max-width:90px"><label for="injury-priority">Urgency</label><input id="injury-priority" type="number" min="1" max="10" value="7"></div>
+              <button class="button" id="log-injury">Log case</button>
+            </div>
+            <datalist id="squad-options"></datalist>
+            <div class="mini-label"><span>Waiting ward · highest urgency first</span><span id="clinic-count">0 cases</span></div>
+            <div class="structure" id="clinic-queue"></div>
+            <div class="form-row" style="margin-top:12px"><button class="button primary" id="treat-injury">Process highest priority</button></div>
+            <div class="result-box" id="clinic-result">No injury cases logged yet.</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-phase4">
+        <h2 class="view-title">Priority-First Greedy Drill Scheduler</h2>
+        <p class="view-description">Enter a priority for each drill. The heuristic considers highest-priority drills first and accepts a drill only when it does not overlap any drill already selected. It is a priority-first heuristic, not a guarantee of the globally highest total priority.</p>
+        <div class="cards-2">
+          <article class="card span-2">
+            <h3>Input dataset · n practice drills</h3>
+            <p class="card-subtitle">Choose a practice day and enter each drill’s priority from 1 (lowest) to 5 (highest).</p>
+            <div class="form-row" style="margin-bottom:13px">
+              <div class="field" style="max-width:260px"><label for="activity-day">Practice dataset</label><select id="activity-day"><option value="day1">Practice Day 1</option><option value="day2">Practice Day 2</option></select></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Practice drill</th><th>Start</th><th>Finish</th><th>Priority (1–5)</th></tr></thead><tbody id="activity-session-body"></tbody></table></div>
+          </article>
+          <article class="card span-2">
+            <h3>Apply the priority-first greedy rule</h3>
+            <p class="card-subtitle">Consider drills by priority, highest first. Ties are broken by earliest finish time, then original dataset order. Skip a drill if it overlaps any selected drill.</p>
+            <div class="form-row"><button class="button primary" id="run-activity-selection">Run Priority Scheduler</button></div>
+            <div class="mini-label"><span id="activity-input-count">n = 8 practice drills</span><span>Priority-first heuristic · not globally optimal in all cases</span></div>
+            <div class="steps" id="activity-steps"><div class="step"><b>01 · INPUT</b><span>Enter a priority for every drill</span></div><div class="step"><b>02 · GREEDY</b><span>Highest priority first; skip overlaps</span></div><div class="step"><b>03 · RESULT</b><span>Run the scheduler</span></div></div>
+            <div class="result-box" id="activity-result">Enter priorities for all drills, then run the scheduler.</div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const squad = [
+      { id: 7, name: "MS Dhoni", role: "Wicketkeeper", runs: 168, wickets: 2 },
+      { id: 31, name: "Ruturaj Gaikwad", role: "Batsman", runs: 485, wickets: 1 },
+      { id: 8, name: "Ravindra Jadeja", role: "All-Rounder", runs: 210, wickets: 17 },
+      { id: 25, name: "Shivam Dube", role: "All-Rounder", runs: 325, wickets: 2 },
+      { id: 90, name: "Matheesha Pathirana", role: "Bowler", runs: 12, wickets: 19 },
+      { id: 11, name: "Sanju Samson", role: "Wicketkeeper", runs: 380, wickets: 0 },
+      { id: 17, name: "Dewald Brevis", role: "Batsman", runs: 145, wickets: 1 },
+      { id: 5, name: "Akeal Hosein", role: "Bowler", runs: 22, wickets: 9 }
+    ];
+    const phase4PracticeDays = {
+      day1: [
+        { id: "S01", name: "Batting fundamentals", start: 9 * 60, finish: 10 * 60 },
+        { id: "S02", name: "Fielding drills", start: 9 * 60 + 30, finish: 10 * 60 + 30 },
+        { id: "S03", name: "Bowling accuracy", start: 10 * 60, finish: 11 * 60 },
+        { id: "S04", name: "Strength and conditioning", start: 10 * 60 + 30, finish: 11 * 60 + 30 },
+        { id: "S05", name: "Team strategy", start: 11 * 60, finish: 12 * 60 },
+        { id: "S06", name: "Wicketkeeping drills", start: 11 * 60 + 30, finish: 12 * 60 + 30 },
+        { id: "S07", name: "Power-hitting practice", start: 12 * 60, finish: 13 * 60 },
+        { id: "S08", name: "Match review", start: 13 * 60, finish: 14 * 60 }
+      ],
+      day2: [
+        { id: "D2-01", name: "Fast bowling spell", start: 9 * 60, finish: 12 * 60 },
+        { id: "D2-02", name: "Warm-up and mobility", start: 9 * 60 + 15, finish: 10 * 60 + 15 },
+        { id: "D2-03", name: "Catching practice", start: 9 * 60 + 30, finish: 10 * 60 + 30 },
+        { id: "D2-04", name: "Spin bowling drills", start: 10 * 60 + 15, finish: 11 * 60 + 15 },
+        { id: "D2-05", name: "Batting nets", start: 10 * 60 + 30, finish: 11 * 60 + 30 },
+        { id: "D2-06", name: "Field placement drills", start: 11 * 60 + 15, finish: 12 * 60 + 15 },
+        { id: "D2-07", name: "Running between wickets", start: 11 * 60 + 30, finish: 12 * 60 + 30 },
+        { id: "D2-08", name: "Team meeting", start: 13 * 60, finish: 14 * 60 }
+      ]
+    };
+    const histories = {};
+    const deliveries = [];
+    let legalBalls = 0;
+    let battingQueue = ["Shivam Dube", "Dewald Brevis", "MS Dhoni"];
+    const injuries = [];
+    const cities = {
+      Chennai: ["Mumbai", "Bengaluru", "Hyderabad"],
+      Mumbai: ["Chennai", "Bengaluru", "Delhi", "Hyderabad"],
+      Bengaluru: ["Chennai", "Mumbai"],
+      Delhi: ["Mumbai"],
+      Hyderabad: ["Chennai", "Mumbai"]
+    };
+    const $ = (selector) => document.querySelector(selector);
+    function renderTourGraphEdges() {
+      const graph = $("#tour-graph");
+      const svg = graph.querySelector("svg");
+      const width = graph.clientWidth;
+      const height = graph.clientHeight;
+      if (!width || !height) return;
+
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.replaceChildren();
+      const svgBounds = svg.getBoundingClientRect();
+      const nodeCenters = new Map(
+        [...graph.querySelectorAll(".graph-node")].map((node) => {
+          const bounds = node.getBoundingClientRect();
+          return [node.dataset.city, {
+            x: bounds.left + bounds.width / 2 - svgBounds.left,
+            y: bounds.top + bounds.height / 2 - svgBounds.top
+          }];
+        })
+      );
+      const drawnEdges = new Set();
+      Object.entries(cities).forEach(([city, neighbors]) => {
+        neighbors.forEach((neighbor) => {
+          const edge = [city, neighbor].sort().join("-");
+          if (drawnEdges.has(edge)) return;
+          drawnEdges.add(edge);
+
+          const start = nodeCenters.get(city);
+          const end = nodeCenters.get(neighbor);
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("class", "graph-edge");
+          line.dataset.edge = edge;
+          line.setAttribute("x1", start.x);
+          line.setAttribute("y1", start.y);
+          line.setAttribute("x2", end.x);
+          line.setAttribute("y2", end.y);
+          svg.appendChild(line);
+        });
+      });
+    }
+    const tourGraph = $("#tour-graph");
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(renderTourGraphEdges).observe(tourGraph);
+    } else {
+      window.addEventListener("resize", renderTourGraphEdges);
+    }
+    const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    const initials = (name) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+    let toastTimer;
+    function notify(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+    }
+    function showView(name) {
+      document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === `view-${name}`));
+      document.querySelectorAll(".nav button").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
+      const titles = { overview: "Project overview", phase1: "Squad & Matchday", phase2: "Performance & Routes", phase3: "Scouting & Insights", phase4: "Priority-First Greedy Drill Scheduler" };
+      $("#page-title").textContent = titles[name];
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
+    document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.go)));
+
+    function renderRoster() {
+      const query = $("#roster-search").value.trim().toLowerCase();
+      const role = $("#role-filter").value;
+      const results = squad.filter((player) => (!role || player.role === role) && (!query || player.name.toLowerCase().includes(query) || String(player.id).includes(query)));
+      $("#roster-body").innerHTML = results.length ? results.map((player) => `<tr><td>${player.id}</td><td><div class="player-cell"><span class="avatar">${initials(player.name)}</span>${escapeHtml(player.name)}</div></td><td><span class="role-badge">${escapeHtml(player.role)}</span></td><td>${player.runs}</td><td>${player.wickets}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;color:#91a0b5">No players match this filter.</td></tr>`;
+    }
+    $("#roster-search").addEventListener("input", renderRoster);
+    $("#role-filter").addEventListener("change", renderRoster);
+
+    function renderPlayerSelects() {
+      const options = squad.map((player) => `<option>${escapeHtml(player.name)}</option>`).join("");
+      $("#form-player").innerHTML = options;
+      $("#queue-player").innerHTML = options;
+      $("#squad-options").innerHTML = squad.map((player) => `<option value="${escapeHtml(player.name)}">`).join("");
+    }
+    function renderHistory() {
+      const name = $("#form-player").value;
+      const scores = histories[name] || [];
+      $("#form-count").textContent = `${scores.length} ${scores.length === 1 ? "score" : "scores"}`;
+      $("#form-chain").innerHTML = scores.length ? scores.map((score, index) => `${index ? `<span class="arrow">→</span>` : ""}<span class="node">${score} runs</span>`).join("") : `<span class="empty">No scores yet — append a score to start.</span>`;
+      if (scores.length) {
+        const counts = new Map();
+        scores.forEach((score) => counts.set(score, (counts.get(score) || 0) + 1));
+        const mode = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+        $("#form-result").innerHTML = `Form history: <strong>${scores.join(" → ")}</strong><br>Recursive frequency result: <strong>${mode[0]} runs</strong> · scored ${mode[1]} ${mode[1] === 1 ? "time" : "times"}.`;
+      } else {
+        $("#form-result").textContent = "Recent form and recursive frequency analysis will appear here.";
+      }
+    }
+    $("#form-player").addEventListener("change", renderHistory);
+    $("#add-score").addEventListener("click", () => {
+      const score = Number($("#form-score").value);
+      if (!Number.isInteger(score) || score < 0) { notify("Enter a whole-number score of 0 or more."); return; }
+      const player = $("#form-player").value;
+      (histories[player] ||= []).push(score);
+      renderHistory();
+      notify(`${score} runs appended to ${player}'s form history.`);
+    });
+
+    function renderOver() {
+      $("#over-count").textContent = `${legalBalls} / 6 legal balls`;
+      $("#over-stack").innerHTML = deliveries.length ? deliveries.map((event, index) => `${index ? `<span class="arrow">→</span>` : ""}<span class="node">${escapeHtml(event)}</span>`).join("") : `<span class="empty">The over is empty.</span>`;
+    }
+    $("#push-delivery").addEventListener("click", () => {
+      const outcome = $("#delivery-outcome").value;
+      if (legalBalls >= 6) { $("#over-result").innerHTML = `<span class="error">Over complete.</span> Undo a delivery to make room for another ball.`; return; }
+      deliveries.push(outcome);
+      if (outcome !== "WD" && outcome !== "NB") legalBalls += 1;
+      renderOver();
+      $("#over-result").innerHTML = `<span class="success">Pushed ${escapeHtml(outcome)}</span> onto the stack. ${outcome === "WD" || outcome === "NB" ? "Extra delivery: legal-ball count unchanged." : `Legal balls: ${legalBalls}/6.`}`;
+    });
+    $("#undo-delivery").addEventListener("click", () => {
+      const removed = deliveries.pop();
+      if (removed === undefined) { $("#over-result").innerHTML = `<span class="error">Nothing to undo.</span> The delivery stack is empty.`; return; }
+      if (removed !== "WD" && removed !== "NB") legalBalls -= 1;
+      renderOver();
+      $("#over-result").innerHTML = `Undo popped <strong>${escapeHtml(removed)}</strong> from the top of the stack. Legal balls: ${legalBalls}/6.`;
+    });
+
+    function renderBattingQueue() {
+      $("#batting-queue").innerHTML = battingQueue.length ? `<span class="output-chip highlight">FRONT · next in</span>${battingQueue.map((name) => `<span class="node">${escapeHtml(name)}</span>`).join('<span class="arrow">→</span>')}<span class="output-chip">REAR</span>` : `<span class="empty">Queue empty — no remaining batters.</span>`;
+    }
+    $("#enqueue-player").addEventListener("click", () => {
+      const name = $("#queue-player").value;
+      battingQueue.push(name);
+      renderBattingQueue();
+      $("#queue-result").innerHTML = `<span class="success">${escapeHtml(name)}</span> enqueued at the rear.`;
+    });
+    $("#dequeue-player").addEventListener("click", () => {
+      const next = battingQueue.shift();
+      renderBattingQueue();
+      $("#queue-result").innerHTML = next ? `Wicket event: <strong>${escapeHtml(next)}</strong> dequeued from the front and called to the pitch.` : `<span class="error">Queue is empty.</span> No remaining batters to call.`;
+    });
+
+    $("#formula-kind").addEventListener("change", () => {
+      const strike = $("#formula-kind").value === "strike";
+      $("#denom-label").textContent = strike ? "Balls faced" : "Matches";
+      $("#formula-denominator").value = strike ? "30" : "12";
+      $("#formula-steps").innerHTML = strike
+        ? `<div class="step"><b>INFIX</b><span>runs / balls * 100</span></div><div class="step"><b>POSTFIX</b><span>runs balls / 100 *</span></div><div class="step"><b>RESULT</b><span>Enter values and evaluate</span></div>`
+        : `<div class="step"><b>INFIX</b><span>runs / matches</span></div><div class="step"><b>POSTFIX</b><span>runs matches /</span></div><div class="step"><b>RESULT</b><span>Enter values and evaluate</span></div>`;
+    });
+    $("#calculate-formula").addEventListener("click", () => {
+      const runs = Number($("#formula-runs").value);
+      const denominator = Number($("#formula-denominator").value);
+      if (!Number.isFinite(runs) || !Number.isFinite(denominator) || runs < 0 || denominator < 0) { notify("Enter valid non-negative numeric values."); return; }
+      const strike = $("#formula-kind").value === "strike";
+      const postfix = strike ? "runs balls / 100 *" : "runs matches /";
+      const value = denominator === 0 ? 0 : strike ? runs / denominator * 100 : runs / denominator;
+      $("#formula-steps").lastElementChild.innerHTML = `<b>RESULT</b><span>${value.toFixed(2)}${strike ? "%" : " runs / match"}</span>`;
+      $("#formula-result").innerHTML = `Postfix stack evaluation → <strong>${value.toFixed(2)}${strike ? "%" : " runs per match"}</strong>. Postfix: <strong>${postfix}</strong>${denominator === 0 ? "<br>Zero denominator handled as 0, as in the project evaluator." : ""}`;
+    });
+
+    function createBst() {
+      let root = null;
+      const insert = (current, player) => {
+        if (!current) return { player, left: null, right: null };
+        if (player.runs < current.player.runs) current.left = insert(current.left, player);
+        else current.right = insert(current.right, player);
+        return current;
+      };
+      const rootPlayer = squad.find((player) => player.name === "Shivam Dube");
+      const insertionOrder = [rootPlayer, ...squad.filter((player) => player !== rootPlayer)];
+      insertionOrder.forEach((player) => { root = insert(root, player); });
+      const sorted = [];
+      const traverse = (node) => { if (!node) return; traverse(node.left); sorted.push(node.player); traverse(node.right); };
+      traverse(root);
+      return { root, sorted };
+    }
+    function bstDiagram(root, orderedPlayers) {
+      const order = new Map(orderedPlayers.map((player, index) => [player, index]));
+      const coordinates = new Map();
+      const edges = [];
+      const nodes = [];
+      const nodeWidth = 94;
+      const nodeHeight = 58;
+      const stepX = 100;
+      const startX = 58;
+      const startY = 42;
+      const stepY = 82;
+      const collect = (node, depth = 0) => {
+        if (!node) return;
+        const point = { x: startX + order.get(node.player) * stepX, y: startY + depth * stepY };
+        coordinates.set(node, point);
+        nodes.push({ node, point });
+        collect(node.left, depth + 1);
+        collect(node.right, depth + 1);
+      };
+      collect(root);
+      for (const { node, point } of nodes) {
+        for (const child of [node.left, node.right]) {
+          if (!child) continue;
+          const childPoint = coordinates.get(child);
+          edges.push(`<line class="bst-edge" x1="${point.x}" y1="${point.y + nodeHeight / 2 - 2}" x2="${childPoint.x}" y2="${childPoint.y - nodeHeight / 2 + 2}"></line>`);
+        }
+      }
+      const playerNodes = nodes.map(({ node, point }) => {
+        const nameLines = node.player.name.split(" ");
+        const firstLine = nameLines.length > 2 ? nameLines.slice(0, 2).join(" ") : nameLines[0];
+        const secondLine = nameLines.length > 2 ? nameLines.slice(2).join(" ") : nameLines[1];
+        const nameMarkup = secondLine
+          ? `<text class="bst-name" x="${point.x}" y="${point.y - 8}">${escapeHtml(firstLine)}</text><text class="bst-name" x="${point.x}" y="${point.y + 4}">${escapeHtml(secondLine)}</text>`
+          : `<text class="bst-name" x="${point.x}" y="${point.y - 2}">${escapeHtml(firstLine)}</text>`;
+        return `<g><title>${escapeHtml(node.player.name)} · ${node.player.runs} runs</title><rect class="bst-node${node === root ? " root" : ""}" x="${point.x - nodeWidth / 2}" y="${point.y - nodeHeight / 2}" width="${nodeWidth}" height="${nodeHeight}" rx="11"></rect>${nameMarkup}<text class="bst-runs" x="${point.x}" y="${point.y + 19}">${node.player.runs} runs</text></g>`;
+      }).join("");
+      const width = Math.max(780, startX * 2 + Math.max(0, orderedPlayers.length - 1) * stepX);
+      const height = startY * 2 + Math.max(...nodes.map(({ point }) => point.y - startY), 0) + nodeHeight;
+      return `<svg class="bst-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Binary search tree of squad players ordered by season runs.">${edges.join("")}${playerNodes}</svg>`;
+    }
+    const bst = createBst();
+    $("#bst-tree").innerHTML = bstDiagram(bst.root, bst.sorted);
+    $("#runs-bars").innerHTML = bst.sorted.map((player) => `<div class="bar-row"><span class="bar-name">${escapeHtml(player.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, player.runs / 485 * 100)}%"></div></div><span class="bar-value">${player.runs}</span></div>`).join("");
+    $("#bst-traversal").innerHTML = bst.sorted.map((player, index) => `<span class="output-chip ${index === 0 || index === bst.sorted.length - 1 ? "highlight" : ""}">${player.runs} · ${escapeHtml(player.name)}</span>`).join("");
+
+    function bfsRoute(origin, destination) {
+      if (origin === destination) return [origin];
+      if (cities[origin].includes(destination)) return [origin, destination];
+      const queue = [origin];
+      const parents = new Map([[origin, null]]);
+      while (queue.length) {
+        const current = queue.shift();
+        for (const neighbor of cities[current]) {
+          if (!parents.has(neighbor)) {
+            parents.set(neighbor, current);
+            if (neighbor === destination) {
+              const route = [destination];
+              while (route[route.length - 1] !== origin) {
+                route.push(parents.get(route[route.length - 1]));
+              }
+              return route.reverse();
+            }
+            queue.push(neighbor);
+          }
+        }
+      }
+      return null;
+    }
+    $("#run-bfs").addEventListener("click", () => {
+      const origin = $("#bfs-origin").value;
+      const destination = $("#bfs-destination").value;
+      const route = bfsRoute(origin, destination);
+      const routeCities = route || [];
+      document.querySelectorAll(".graph-node").forEach((node) => {
+        const index = routeCities.indexOf(node.dataset.city);
+        node.classList.toggle("visited", index !== -1);
+        node.querySelector("small").textContent = index === 0
+          ? "Origin"
+          : index === routeCities.length - 1 && routeCities.length > 1
+            ? "Destination"
+            : index > 0
+              ? `Stop ${index}`
+              : "Venue";
+      });
+      const routeEdges = new Set(routeCities.slice(1).map((city, index) => [routeCities[index], city].sort().join("-")));
+      document.querySelectorAll(".graph-edge").forEach((edge) => edge.classList.toggle("visited", routeEdges.has(edge.dataset.edge)));
+      const result = $("#bfs-result");
+      if (!route) {
+        result.textContent = `No route is available in the sample network from ${origin} to ${destination}.`;
+      } else if (route.length === 1) {
+        result.textContent = `The team is already in ${origin}; no travel is needed.`;
+      } else if (route.length === 2) {
+        result.innerHTML = `Direct connection found in the sample network: <strong>YES</strong><br>Route: <strong>${route.map(escapeHtml).join(" → ")}</strong> (0 stops).`;
+      } else {
+        result.innerHTML = `Direct connection found in the sample network: <strong>NO</strong><br>Shortest route by number of connections: <strong>${route.map(escapeHtml).join(" → ")}</strong><br>Stops: ${route.length - 2}.`;
+      }
+    });
+
+    function quickSortWickets(records) {
+      const result = records.slice();
+      const partition = (low, high) => {
+        const pivot = result[high].wickets;
+        let i = low - 1;
+        for (let j = low; j < high; j += 1) {
+          if (result[j].wickets >= pivot) {
+            i += 1;
+            [result[i], result[j]] = [result[j], result[i]];
+          }
+        }
+        [result[i + 1], result[high]] = [result[high], result[i + 1]];
+        return i + 1;
+      };
+      const sort = (low, high) => {
+        if (low >= high) return;
+        const pivot = partition(low, high);
+        sort(low, pivot - 1);
+        sort(pivot + 1, high);
+      };
+      sort(0, result.length - 1);
+      return result;
+    }
+    const leaderboard = quickSortWickets(squad);
+    function renderBars(target, records, maximum, key) {
+      target.innerHTML = records.length ? records.map((player, index) => `<div class="bar-row"><span class="bar-name">${index + 1}. ${escapeHtml(player.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, player[key] / maximum * 100)}%"></div></div><span class="bar-value">${player[key]}</span></div>`).join("") : `<div class="empty">No players qualify for this threshold.</div>`;
+    }
+    renderBars($("#wicket-bars"), leaderboard, 19, "wickets");
+    $("#sort-result").innerHTML = `Top performer: <strong>${escapeHtml(leaderboard[0].name)}</strong> · ${leaderboard[0].wickets} wickets. Quick Sort result is ordered most → fewest.`;
+
+    $("#run-workflow").addEventListener("click", () => {
+      const threshold = Number($("#wicket-threshold").value);
+      if (!Number.isInteger(threshold) || threshold < 0) { notify("Enter a whole-number threshold of 0 or more."); return; }
+      let low = 0;
+      let high = leaderboard.length - 1;
+      let boundary = -1;
+      let checks = 0;
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        checks += 1;
+        if (leaderboard[mid].wickets >= threshold) { boundary = mid; low = mid + 1; }
+        else high = mid - 1;
+      }
+      const qualifying = boundary < 0 ? [] : leaderboard.slice(0, boundary + 1);
+      renderBars($("#workflow-bars"), qualifying, Math.max(19, threshold), "wickets");
+      $("#workflow-steps").innerHTML = `<div class="step"><b>01 · SORT</b><span>${squad.length} players · wickets ↓</span></div><div class="step"><b>02 · SEARCH</b><span>${checks} midpoint checks</span></div><div class="step"><b>03 · FILTER</b><span>Boundary index ${boundary}</span></div>`;
+      $("#workflow-result").innerHTML = qualifying.length ? `Threshold ≥ <strong>${threshold} wickets</strong> · <strong>${qualifying.length}</strong> qualifying ${qualifying.length === 1 ? "player" : "players"}. Sort → binary-search boundary → result slice.` : `No players meet the <strong>${threshold}-wicket</strong> benchmark.`;
+    });
+
+    function renderClinic() {
+      $("#clinic-count").textContent = `${injuries.length} ${injuries.length === 1 ? "case" : "cases"}`;
+      $("#clinic-queue").innerHTML = injuries.length ? injuries.map((record, index) => `${index ? `<span class="arrow">→</span>` : ""}<span class="node" title="${escapeHtml(record.injury)}">${index === 0 ? "TOP · " : ""}${escapeHtml(record.player)} · ${record.priority}/10</span>`).join("") : `<span class="empty">Priority queue is empty.</span>`;
+    }
+    $("#log-injury").addEventListener("click", () => {
+      const player = $("#injury-player").value.trim();
+      const injury = $("#injury-type").value.trim();
+      const priority = Number($("#injury-priority").value);
+      if (!player || !injury || !Number.isInteger(priority) || priority < 1 || priority > 10) { notify("Enter a player, injury and urgency from 1 to 10."); return; }
+      injuries.push({ player, injury, priority });
+      injuries.sort((a, b) => b.priority - a.priority);
+      renderClinic();
+      $("#clinic-result").innerHTML = `<span class="success">${escapeHtml(player)}</span> added with urgency <strong>${priority}/10</strong>. Ward reordered highest-first.`;
+    });
+    $("#treat-injury").addEventListener("click", () => {
+      if (!injuries.length) { $("#clinic-result").innerHTML = `<span class="error">No active cases.</span> The clinic priority queue is empty.`; return; }
+      const treated = injuries.shift();
+      renderClinic();
+      $("#clinic-result").innerHTML = `Highest priority processed: <strong>${escapeHtml(treated.player)}</strong> · ${escapeHtml(treated.injury)} · urgency ${treated.priority}/10.`;
+    });
+
+    $("#search-mode").addEventListener("change", () => {
+      const binary = $("#search-mode").value === "binary";
+      $("#search-label").textContent = binary ? "Player ID" : "Player name";
+      $("#search-query").value = binary ? "8" : "Ravindra Jadeja";
+      $("#search-query").placeholder = binary ? "e.g. 8" : "e.g. Ravindra Jadeja";
+      $("#search-steps").innerHTML = binary
+        ? `<div class="step"><b>METHOD</b><span>Binary search · O(log N)</span></div><div class="step"><b>CHECKS</b><span>Waiting for query</span></div><div class="step"><b>RESULT</b><span>Run a search</span></div>`
+        : `<div class="step"><b>METHOD</b><span>Linear scan · O(N)</span></div><div class="step"><b>CHECKS</b><span>Waiting for query</span></div><div class="step"><b>RESULT</b><span>Run a search</span></div>`;
+    });
+    $("#run-search").addEventListener("click", () => {
+      const binary = $("#search-mode").value === "binary";
+      const query = $("#search-query").value.trim();
+      let found = null;
+      let checks = 0;
+      let index = -1;
+      if (binary) {
+        const sorted = squad.slice().sort((a, b) => a.id - b.id);
+        const target = Number(query);
+        let low = 0;
+        let high = sorted.length - 1;
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          checks += 1;
+          if (sorted[mid].id === target) { found = sorted[mid]; index = mid; break; }
+          if (sorted[mid].id < target) low = mid + 1;
+          else high = mid - 1;
+        }
+      } else {
+        index = squad.findIndex((player) => { checks += 1; return player.name.toLowerCase() === query.toLowerCase(); });
+        if (index >= 0) found = squad[index];
+      }
+      $("#search-steps").innerHTML = `<div class="step"><b>METHOD</b><span>${binary ? "Binary search · IDs sorted" : "Linear search · roster order"}</span></div><div class="step"><b>CHECKS</b><span>${checks} ${checks === 1 ? "record" : "records"} inspected</span></div><div class="step"><b>RESULT</b><span>${found ? "Match found" : "No match"}</span></div>`;
+      $("#search-result").innerHTML = found
+        ? `<span class="success">Match found.</span> ID <strong>${found.id}</strong> · ${escapeHtml(found.name)} · ${escapeHtml(found.role)} · ${found.runs} runs · ${found.wickets} wickets.${binary ? `<br>Found at sorted index ${index} using midpoint comparisons.` : `<br>Found at roster row ${index} using sequential scan.`}`
+        : `<span class="error">No matching player found.</span> Check the ${binary ? "numeric ID" : "exact player name"} and try again.`;
+    });
+
+    function formatSessionTime(minutesAfterMidnight) {
+      const hours = String(Math.floor(minutesAfterMidnight / 60)).padStart(2, "0");
+      const minutes = String(minutesAfterMidnight % 60).padStart(2, "0");
+      return `${hours}:${minutes}`;
+    }
+
+    function selectPriorityPracticeDrills(drills, priorities) {
+      const rankedDrills = drills
+        .map((drill, index) => ({ drill, index }))
+        .sort((left, right) =>
+          priorities[right.drill.id] - priorities[left.drill.id]
+          || left.drill.finish - right.drill.finish
+          || left.index - right.index
+        );
+      const selectedDrills = [];
+      const decisions = rankedDrills.map(({ drill }) => {
+        const conflicts = selectedDrills.filter((selected) =>
+          drill.start < selected.finish && drill.finish > selected.start
+        );
+        if (conflicts.length) return { drill, selected: false, conflicts };
+        selectedDrills.push(drill);
+        return { drill, selected: true, conflicts: [] };
+      });
+
+      selectedDrills.sort((left, right) =>
+        left.start - right.start || left.finish - right.finish
+      );
+      return { decisions, selectedDrills };
+    }
+
+    function renderPracticeSessionDataset() {
+      const sessions = phase4PracticeDays[$("#activity-day").value];
+      $("#activity-session-body").innerHTML = sessions.map((session) => `
+        <tr><td>${session.id}</td><td>${escapeHtml(session.name)}</td>
+        <td>${formatSessionTime(session.start)}</td>
+        <td>${formatSessionTime(session.finish)}</td>
+        <td><input type="number" min="1" max="5" step="1" required
+          id="priority-${escapeHtml(session.id)}" aria-label="Priority for ${escapeHtml(session.name)}"
+          style="width:82px;min-height:32px" placeholder="1–5"></td></tr>
+      `).join("");
+      $("#activity-input-count").textContent = `n = ${sessions.length} practice drills`;
+    }
+    $("#activity-day").addEventListener("change", () => {
+      renderPracticeSessionDataset();
+      $("#activity-steps").innerHTML = `<div class="step"><b>01 · INPUT</b><span>Enter a priority for every drill</span></div><div class="step"><b>02 · GREEDY</b><span>Highest priority first; skip overlaps</span></div><div class="step"><b>03 · RESULT</b><span>Run the scheduler</span></div>`;
+      $("#activity-result").textContent = "Enter priorities for all drills, then run the scheduler.";
+    });
+
+    $("#run-activity-selection").addEventListener("click", () => {
+      const sessions = phase4PracticeDays[$("#activity-day").value];
+      const dayName = $("#activity-day").selectedOptions[0].textContent;
+      const priorities = {};
+      for (const session of sessions) {
+        const input = $(`#priority-${session.id}`);
+        const priority = Number(input.value);
+        if (!input.value.trim() || !Number.isInteger(priority) || priority < 1 || priority > 5) {
+          notify(`Enter a whole-number priority from 1 to 5 for ${session.name}.`);
+          input.focus();
+          return;
+        }
+        priorities[session.id] = priority;
+      }
+
+      const { decisions, selectedDrills } =
+        selectPriorityPracticeDrills(sessions, priorities);
+      const chronologicalDecisions = decisions.slice().sort((left, right) =>
+        left.drill.start - right.drill.start
+        || left.drill.finish - right.drill.finish
+      );
+
+      $("#activity-steps").innerHTML = `
+        <div class="step"><b>01 · INPUT</b><span>n = ${sessions.length} practice drills</span></div>
+        <div class="step"><b>02 · GREEDY</b><span>Priority ↓, finish time ↑; overlaps skipped</span></div>
+        <div class="step"><b>03 · RESULT</b><span>${selectedDrills.length} drills selected</span></div>
+      `;
+      $("#activity-result").innerHTML = `
+        <strong>${escapeHtml(dayName)}: selected ${selectedDrills.length} of ${sessions.length} drills</strong>
+        <p>Results in chronological order by start time (greedy choices were made by priority):</p>
+        ${chronologicalDecisions.map(({ drill, selected, conflicts }) => `
+          <div class="bar-row activity-row ${selected ? "selected" : "skipped"}">
+            <span class="bar-name">${selected ? "✓ SELECTED" : "× SKIPPED"} · ${drill.id} · ${escapeHtml(drill.name)} · priority ${priorities[drill.id]}${selected ? "" : ` · overlaps ${conflicts.map((item) => escapeHtml(item.name)).join(", ")}`}</span>
+            <span class="activity-period">${formatSessionTime(drill.start)}–${formatSessionTime(drill.finish)}</span>
+          </div>
+        `).join("")}
+        <p class="card-subtitle">This is a priority-first greedy heuristic; it does not guarantee the globally highest total priority. Sorting takes O(n log n), followed by up to O(n²) overlap checks.</p>
+      `;
+    });
+
+    renderRoster();
+    renderPlayerSelects();
+    renderHistory();
+    renderOver();
+    renderBattingQueue();
+    renderClinic();
+    renderPracticeSessionDataset();
+  </script>
+</body>
+</html>
