@@ -2,6 +2,7 @@
 # PROJECT: CRICKET ANALYTICS AND MANAGEMENT SYSTEM FOR CHENNAI SUPER KINGS
 # PHASE 1: CORE DATA HANDLING (LINEAR STRUCTURES - MASTER DASHBOARD)
 # ==============================================================================
+from collections import deque
 
 # ------------------------------------------------------------------------------
 # POINT 1: DATASET INPUT (CUSTOM SQUAD ROSTER LIST)
@@ -20,6 +21,61 @@ csk_raw_data = [
     ["17", "Dewald Brevis", "Batsman", "145", "1"],
     ["5", "Akeal Hosein", "Bowler", "22", "9"]
 ]
+
+# PHASE 4: Illustrative cricket practice drills for priority-first greedy scheduling.
+# Layout: [Drill_ID, Drill_Name, Start_Time_Minutes, Finish_Time_Minutes]
+phase4_practice_sessions = [
+    ["S01", "Batting fundamentals", 9 * 60, 10 * 60],
+    ["S02", "Fielding drills", 9 * 60 + 30, 10 * 60 + 30],
+    ["S03", "Bowling accuracy", 10 * 60, 11 * 60],
+    ["S04", "Strength and conditioning", 10 * 60 + 30, 11 * 60 + 30],
+    ["S05", "Team strategy drill", 11 * 60, 12 * 60],
+    ["S06", "Wicketkeeping drills", 11 * 60 + 30, 12 * 60 + 30],
+    ["S07", "Power-hitting practice", 12 * 60, 13 * 60],
+    ["S08", "Match-analysis drill", 13 * 60, 14 * 60]
+]
+phase4_practice_sessions_day_2 = [
+    ["D2-01", "Fast bowling spell", 9 * 60, 12 * 60],
+    ["D2-02", "Warm-up and mobility", 9 * 60 + 15, 10 * 60 + 15],
+    ["D2-03", "Catching practice", 9 * 60 + 30, 10 * 60 + 30],
+    ["D2-04", "Spin bowling drills", 10 * 60 + 15, 11 * 60 + 15],
+    ["D2-05", "Batting nets", 10 * 60 + 30, 11 * 60 + 30],
+    ["D2-06", "Field placement drills", 11 * 60 + 15, 12 * 60 + 15],
+    ["D2-07", "Running between wickets", 11 * 60 + 30, 12 * 60 + 30],
+    ["D2-08", "Team strategy drill", 13 * 60, 14 * 60]
+]
+phase4_practice_days = {
+    "1": ("Practice Day 1", phase4_practice_sessions),
+    "2": ("Practice Day 2", phase4_practice_sessions_day_2)
+}
+
+
+def select_priority_practice_drills(drills, priorities):
+    """Greedily accepts highest-priority drills that do not overlap selected drills."""
+    ranked_drills = sorted(
+        enumerate(drills),
+        key=lambda item: (-priorities[item[1][0]], item[1][3], item[0])
+    )
+    selected_drills = []
+    decisions = []
+
+    for _, drill in ranked_drills:
+        conflicts = [
+            selected for selected in selected_drills
+            if drill[2] < selected[3] and drill[3] > selected[2]
+        ]
+        if conflicts:
+            decisions.append((drill, False, conflicts))
+        else:
+            selected_drills.append(drill)
+            decisions.append((drill, True, []))
+
+    selected_drills.sort(key=lambda drill: (drill[2], drill[3]))
+    return decisions, selected_drills
+
+
+def format_session_time(minutes_after_midnight):
+    return f"{minutes_after_midnight // 60:02d}:{minutes_after_midnight % 60:02d}"
 
 
 roster_lookup = {row[1].lower(): row for row in csk_raw_data}
@@ -58,9 +114,7 @@ class PlayerFormTracker:
             curr = curr.next
         return " -> ".join(scores) if scores else "No match scores recorded yet"
 
-    # ==========================================================================
-    # 🟢 ALL LINES BELOW THIS POINT ARE THE NEW RECURSION ADDITIONS
-    # ==========================================================================
+
     def get_most_frequent_score(self):
         """Public helper to trigger the recursive frequency count across nodes."""
         if not self.head:
@@ -337,46 +391,56 @@ class CSKTourGraph:
     """Manages the tournament itinerary using a Graph Adjacency List layout."""
     def __init__(self):
         # Point 4: Introducing Graph Representation via a Python mapping dictionary
-        # Upgraded to 4 Vertices to demonstrate true Level-2 BFS depth steps
+        # Sample direct-flight connections between five tournament cities.
         self.adjacency_list = {
-            "Chennai": ["Mumbai", "Bengaluru"],
-            "Mumbai": ["Chennai", "Bengaluru", "Delhi"],  # Mumbai connects to the capital
+            "Chennai": ["Mumbai", "Bengaluru", "Hyderabad"],
+            "Mumbai": ["Chennai", "Bengaluru", "Delhi", "Hyderabad"],
             "Bengaluru": ["Chennai", "Mumbai"],
-            "Delhi": ["Mumbai"]                           # Delhi can only be reached via Mumbai
+            "Delhi": ["Mumbai"],
+            "Hyderabad": ["Chennai", "Mumbai"]
         }
 
 
     def display_adjacency_list(self):
         """Prints the raw map connection layout directly to screen."""
-        print("   🌐 --- TOURNAMENT GRAPH ADJACENCY MATRIX CONNECTIONS ---")
+        print("   🌐 --- TOURNAMENT GRAPH ADJACENCY LIST ---")
         for city, connections in self.adjacency_list.items():
-            print(f"      📍 City Venue: {city:<12} -> Connected Routes: {', '.join(connections)}")
+            print(f"      📍 City Venue: {city:<12} -> Direct Connections: {', '.join(connections)}")
 
-    def execute_bfs_itinerary(self, start_city="Chennai"):
+    def execute_bfs_route(self, origin_city, destination_city):
         """
-        Point 5: Performs a minimal Level-by-Level Breadth-First Search (BFS) 
-        traversal using a tracking loop list to trace the complete tour path.
+        Return a route with the fewest connections between two registered cities.
         """
-        if start_city not in self.adjacency_list:
-            print(f"❌ Error: {start_city} is not registered in the schedule.")
-            return
+        city_lookup = {city.casefold(): city for city in self.adjacency_list}
+        origin = city_lookup.get(origin_city.strip().casefold())
+        destination = city_lookup.get(destination_city.strip().casefold())
 
-        # Setup tracking parameters: tracking queue array list and a visited set
-        visited = []
-        tracking_queue = [start_city]
-        visited.append(start_city)
+        if origin is None:
+            raise ValueError(f"{origin_city!r} is not registered in the schedule.")
+        if destination is None:
+            raise ValueError(f"{destination_city!r} is not registered in the schedule.")
+        if origin == destination:
+            return [origin]
+
+        if destination in self.adjacency_list[origin]:
+            return [origin, destination]
+
+        parents = {origin: None}
+        tracking_queue = deque([origin])
 
         while tracking_queue:
-            # Pull the current location from the absolute front of the queue
-            current_city = tracking_queue.pop(0)
-            
-            # Scan through all neighboring vertices mapped inside the Adjacency List
+            current_city = tracking_queue.popleft()
             for neighbor in self.adjacency_list[current_city]:
-                if neighbor not in visited:
-                    visited.append(neighbor)
+                if neighbor not in parents:
+                    parents[neighbor] = current_city
+                    if neighbor == destination:
+                        route = [destination]
+                        while route[-1] != origin:
+                            route.append(parents[route[-1]])
+                        return list(reversed(route))
                     tracking_queue.append(neighbor)
 
-        return visited
+        return None
 
 
 # ==============================================================================
@@ -545,10 +609,11 @@ def launch_cricket_dashboard():
         print(" 10. Execute Core Search Engines (Linear vs. Binary Search Match-ups)")
         print(" 11. Generate Bowling Leaderboard (Custom Descending Quick Sort)")    
         print(" 12. Wicket Integrated Analytics Filter (Workflow: Quick Sort + Binary Search)")        
-        print(" 13. Exit System Dashboard")
+        print(" 13. Priority-First Greedy Drill Scheduler")
+        print(" 14. Exit System Dashboard")
         print("="*70)
         
-        choice = input("👉 Enter choice (1-13): ").strip()
+        choice = input("👉 Enter choice (1-14): ").strip()
         if choice == "1":
             print("\n📋 --- ACTIVE ROSTER DATA REGISTRY TABLE ---")
             for row in csk_raw_data:
@@ -662,24 +727,30 @@ def launch_cricket_dashboard():
         elif choice == "9":
             print("\n--- TOURNAMENT MATCH SCHEDULE GRAPH ROUTING ---")
             print(" 1. View Schedule Network Structure (Point 4 Adjacency List)")
-            print(" 2. Traverse Complete Tour Path Map (Point 5 BFS Algorithm)")
+            print(" 2. Check Route Between Two Cities (Direct Connection + BFS)")
             sub_choice = input("👉 Enter schedule operation (1-2): ").strip()
             
             if sub_choice == "1":
                 tour_schedule.display_adjacency_list()
             elif sub_choice == "2":
-                # Your excellent level tag inclusion prompt string
-                start_point = input("👉 Enter starting stadium city (Default: Chennai) [LEVEL 0]: ").strip()
-                if not start_point: 
-                    start_point = "Chennai"
-                
-                bfs_path = tour_schedule.execute_bfs_itinerary(start_point)
-                if bfs_path:
-                    print(f"\n🚀 System BFS Flight Path Route Generated Successfully from {start_point}:")
-                    print(f"   🗺️ Itinerary Traversal Mapping: {' -> '.join(bfs_path)}")
-                    
-                    # 🟢 UPDATED NOTE STRING TO EXPLICITLY HIGHLIGHT YOUR LEVEL DEPTH METRICS:
-                    print("   ℹ️ Traversal Analysis: Level 0 (Origin Point) -> Level 1 (Direct Flight Neighbors) -> Level 2 (Connected Dest.)")
+                origin_city = input("👉 Enter current city (e.g., Chennai): ").strip()
+                destination_city = input("👉 Enter next match city (e.g., Hyderabad): ").strip()
+                try:
+                    route = tour_schedule.execute_bfs_route(origin_city, destination_city)
+                except ValueError as error:
+                    print(f"❌ {error}")
+                else:
+                    if route is None:
+                        print(f"❌ No route is available in the sample network from {origin_city} to {destination_city}.")
+                    elif len(route) == 1:
+                        print(f"📍 The team is already in {route[0]}; no travel is needed.")
+                    elif len(route) == 2:
+                        print(f"✅ Direct connection found in the sample network: YES")
+                        print(f"   🗺️ Route: {' -> '.join(route)} (0 stops)")
+                    else:
+                        print("ℹ️ Direct connection found in the sample network: NO")
+                        print(f"✅ Shortest route by number of connections: {' -> '.join(route)}")
+                        print(f"   Stops: {len(route) - 2}")
             else:
                 print("❌ Invalid map menu selection indicator.")
 
@@ -752,13 +823,88 @@ def launch_cricket_dashboard():
                 print("❌ Input Validation Error: Wickets boundaries must be whole integers.")
 
         elif choice == "13":
-            print("\nShutting down system dashboard. Goodbye Coach!")
-            break
+            print("\n--- PHASE 4: PRIORITY-FIRST GREEDY DRILL SCHEDULING ---")
+            print("1. Practice Day 1")
+            print("2. Practice Day 2")
+            while True:
+                day_choice = input("👉 Choose a practice dataset (1-2): ").strip()
+                if day_choice in phase4_practice_days:
+                    break
+                print("❌ Choose 1 or 2.")
 
+            day_name, practice_sessions = phase4_practice_days[day_choice]
+            print(f"\n{day_name}")
+            print("Assign each drill a priority from 1 (lowest) to 5 (highest).")
+            print(f"Drills to prioritize (n = {len(practice_sessions)}):")
+            print("ID   | PRACTICE DRILL             | START | FINISH")
+            print("-" * 60)
+            priorities = {}
+            for session_id, name, start_time, finish_time in practice_sessions:
+                print(
+                    f"{session_id:<4} | {name:<26} | "
+                    f"{format_session_time(start_time)}  | "
+                    f"{format_session_time(finish_time)}"
+                )
 
+            for session_id, _, _, _ in practice_sessions:
+                while True:
+                    try:
+                        priority = int(input(
+                            f"👉 Priority for {session_id} (1-5): "
+                        ).strip())
+                    except ValueError:
+                        print("❌ Enter a whole-number priority from 1 to 5.")
+                        continue
+                    if 1 <= priority <= 5:
+                        priorities[session_id] = priority
+                        break
+                    print("❌ Priority must be from 1 to 5.")
 
-                
-        elif choice == "13":
+            decisions, selected_drills = select_priority_practice_drills(
+                practice_sessions,
+                priorities
+            )
+            print("\nGreedy rule: consider highest priority first.")
+            print("Tie-break: earliest finish, then original dataset order.")
+            print("Accept a drill only if it does not overlap any already selected drill.")
+            print("\nDRILL RESULTS (CHRONOLOGICAL BY START TIME)")
+            chronological_decisions = sorted(
+                decisions,
+                key=lambda decision: (decision[0][2], decision[0][3])
+            )
+            for drill, selected, conflicts in chronological_decisions:
+                session_id, name, start_time, finish_time = drill
+                status = "SELECTED" if selected else "SKIPPED"
+                reason = (
+                    "no overlap"
+                    if selected
+                    else "overlaps " + ", ".join(item[0] for item in conflicts)
+                )
+                print(
+                    f" {status} | priority {priorities[session_id]} | "
+                    f"{session_id}: {name} "
+                    f"({format_session_time(start_time)}-{format_session_time(finish_time)}) "
+                    f"| {reason}"
+                )
+
+            print("\nSELECTED DRILLS (CHRONOLOGICAL)")
+            for session_id, name, start_time, finish_time in selected_drills:
+                print(
+                    f" {session_id}: {name} "
+                    f"(priority {priorities[session_id]}, "
+                    f"{format_session_time(start_time)}-{format_session_time(finish_time)})"
+                )
+            print(
+                f"✅ Selected {len(selected_drills)} non-overlapping drills "
+                f"from {len(practice_sessions)}."
+            )
+            print(
+                "This priority-first greedy heuristic does not guarantee the "
+                "maximum total priority."
+            )
+            print("Time complexity: O(n log n) for sorting plus O(n^2) overlap checks.")
+
+        elif choice == "14":
             print("\nShutting down system dashboard. Goodbye Coach!")
             break
         else:
